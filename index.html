@@ -39,6 +39,13 @@ html,body{margin:0;height:100%;background:#0F2621;color:#EFE6D2;font-family:-app
   document.getElementById("direct").href=src;
   f.addEventListener("load",function(){setTimeout(function(){s.style.opacity=0;setTimeout(function(){s.remove()},400)},600)});
   setTimeout(function(){s.className="slow"},8000);
+  addEventListener("message",function(e){
+    if(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)||!e.data)return;
+    try{
+      if(e.data.type==="moeen-sess-save"){if(e.data.v)localStorage.setItem("moeen-sess",e.data.v);else localStorage.removeItem("moeen-sess")}
+      else if(e.data.type==="moeen-sess-get"){e.source.postMessage({type:"moeen-sess-reply",v:localStorage.getItem("moeen-sess")},e.origin)}
+    }catch(err){}
+  });
   f.src=src;
   if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(function(){})}
 })();
