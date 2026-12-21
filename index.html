@@ -25,10 +25,19 @@ html,body{margin:0;height:100%;background:#0F2621;color:#EFE6D2;font-family:-app
 .dot{width:8px;height:8px;border-radius:50%;background:#C8A24A;display:inline-block;margin:0 3px;animation:b 1s infinite alternate}
 .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
 @keyframes b{to{opacity:.25}}
+#pbar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:5;background:#16352E;border:1px solid #C8A24A;border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#pbar[hidden]{display:none}
+#pbar div{flex:1 1 200px;display:flex;flex-direction:column;gap:4px}
+#pbar b{font-size:16px}
+#pbar span{font-size:13px;color:#A3B8AE}
+#pbar button{font:inherit;font-size:15px;border-radius:10px;padding:10px 18px;border:1px solid #C8A24A;cursor:pointer}
+#pyes{background:#C8A24A;color:#0F2621;font-weight:700}
+#pno{background:transparent;color:#EFE6D2}
 </style>
 </head>
 <body>
 <div id="splash"><img src="icon-192.png" alt=""><b>معين</b><span>غرفة عمليات الحرمين</span><div><i class="dot"></i><i class="dot"></i><i class="dot"></i></div><a id="direct" href="https://script.google.com/macros/s/AKfycbyigc1k4Y-cUDjlnpr2hzFZjDb_cUhodIMpTyunHC7tABEQdmZ_B0_8W5kq61YD8Elt/exec">إذا تأخر الفتح اضغط هنا</a></div>
+<div id="pbar" hidden role="dialog" aria-label="تفعيل الإشعارات"><div><b>تفعيل إشعارات الجوال</b><span>اضغط «تفعيل» ثم اختر «سماح» ليصلك التنبيه حتى ومعين مغلق.</span></div><button id="pyes" type="button">تفعيل</button><button id="pno" type="button">لاحقاً</button></div>
 <iframe id="app" title="معين" allow="clipboard-write"></iframe>
 <script>
 (function(){
@@ -39,11 +48,47 @@ html,body{margin:0;height:100%;background:#0F2621;color:#EFE6D2;font-family:-app
   document.getElementById("direct").href=src;
   f.addEventListener("load",function(){setTimeout(function(){s.style.opacity=0;setTimeout(function(){s.remove()},400)},600)});
   setTimeout(function(){s.className="slow"},8000);
+  /* إشعارات الجوال */
+  function isIos(){return /iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1)}
+  function standalone(){return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true}
+  function pushOk(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
+  function swReady(){return Promise.race([navigator.serviceWorker.ready,new Promise(function(_,rej){setTimeout(function(){rej(new Error("sw"))},6000)})])}
+  function b64u(s){s=String(s).replace(/-/g,"+").replace(/_/g,"/");while(s.length%4)s+="=";var r=atob(s),u=new Uint8Array(r.length);for(var i=0;i<r.length;i++)u[i]=r.charCodeAt(i);return u}
+  function sameKey(sub,key){try{var a=new Uint8Array(sub.options.applicationServerKey),b=b64u(key);if(a.length!==b.length)return false;for(var i=0;i<a.length;i++)if(a[i]!==b[i])return false;return true}catch(e){return true}}
+  function pushState(){
+    if(!pushOk())return Promise.resolve({sup:false,why:isIos()&&!standalone()?"ios":"nosup"});
+    return swReady().then(function(r){return r.pushManager.getSubscription()}).then(function(s){
+      return {sup:true,perm:Notification.permission,ep:s&&Notification.permission==="granted"?s.endpoint:""}},
+      function(){return {sup:false,why:"nosup"}})}
+  function doSub(key){
+    return Promise.resolve(Notification.requestPermission()).then(function(p){
+      if(p!=="granted"){var er=new Error(p==="denied"?"تم رفض الإشعارات. فعّلها من إعدادات الجوال ← الإشعارات ← معين.":"لم تتم الموافقة على الإشعارات.");er.code=p;throw er}
+      return swReady()}).then(function(reg){return reg.pushManager.getSubscription().then(function(s){
+        if(s&&sameKey(s,key))return s;
+        return (s?s.unsubscribe():Promise.resolve()).then(function(){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)})})})})}
+  var bar=document.getElementById("pbar"),barYes=null,barNo=null;
+  document.getElementById("pyes").onclick=function(){bar.hidden=true;var f=barYes;barYes=barNo=null;if(f)f()};
+  document.getElementById("pno").onclick=function(){bar.hidden=true;var f=barNo;barYes=barNo=null;if(f)f()};
+  function showBar(yes,no){if(barNo)barNo();barYes=yes;barNo=no;bar.hidden=false}
+  function askPush(d,src,org){
+    var key=String(d.key||""),retried=false;
+    function reply(o){o.type="moeen-push-sub";try{src.postMessage(o,org)}catch(x){}}
+    function cancel(){reply({ok:false,err:"أُلغي التفعيل."})}
+    function go(){doSub(key).then(function(s){reply({ok:true,sub:s.toJSON()})},function(err){
+      if(err&&err.code==="default"&&!retried){retried=true;showBar(go,cancel);return}
+      reply({ok:false,err:err&&err.message||"لم يكتمل التفعيل."})})}
+    if(!pushOk())return reply({ok:false,err:isIos()&&!standalone()?"على الآيفون: ثبّت معين على الشاشة الرئيسية أولاً ثم افتحه من الأيقونة.":"هذا المتصفح لا يدعم الإشعارات."});
+    if(!/^[A-Za-z0-9_-]{80,100}$/.test(key))return reply({ok:false,err:"تعذّر تجهيز الإشعارات."});
+    if(Notification.permission==="granted"||(navigator.userActivation&&navigator.userActivation.isActive))go();
+    else showBar(go,cancel)}
+
   addEventListener("message",function(e){
     if(!/^https:\/\/[a-z0-9-]+-script\.googleusercontent\.com$/.test(e.origin)||!e.data)return;
     try{
       if(e.data.type==="moeen-sess-save"){if(e.data.v)localStorage.setItem("moeen-sess",e.data.v);else localStorage.removeItem("moeen-sess")}
       else if(e.data.type==="moeen-sess-get"){e.source.postMessage({type:"moeen-sess-reply",v:localStorage.getItem("moeen-sess")},e.origin)}
+      else if(e.data.type==="moeen-push-get"){var src=e.source,org=e.origin;pushState().then(function(st){st.type="moeen-push-state";try{src.postMessage(st,org)}catch(x){}})}
+      else if(e.data.type==="moeen-push-ask"){askPush(e.data,e.source,e.origin)}
     }catch(err){}
   });
   f.src=src;
