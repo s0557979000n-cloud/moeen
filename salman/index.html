@@ -16,7 +16,7 @@ header{display:flex;align-items:center;gap:8px;min-height:44px}header b{font-siz
 #bub p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}#bub a{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;border-radius:12px;background:#0F2621;color:#fff;text-decoration:none;font-weight:600}
 #me{color:#4d625c;font-size:14px;margin-bottom:4px!important}
 #man{flex:0 1 330px;min-height:120px;max-width:100%;object-fit:contain;object-position:bottom;animation:br 3.6s ease-in-out infinite;transform-origin:50% 100%}
-@keyframes br{50%{transform:scaleY(1.012)}}#man.hop{animation:hp .5s}@keyframes hp{40%{transform:translateY(-14px)}}
+@keyframes br{50%{transform:scaleY(1.012)}}#man.hop{animation:hp .5s}#man.walkin{animation:wk 1.5s linear both}#man.runin{animation:rn .7s cubic-bezier(.2,.8,.3,1) both}#man.jump{animation:jp .6s 2}@keyframes wk{0%{transform:translateX(-115vw)}20%{transform:translate(-90vw,-7px)}40%{transform:translateX(-64vw)}60%{transform:translate(-40vw,-7px)}80%{transform:translateX(-17vw)}100%{transform:none}}@keyframes rn{0%{transform:translate(-110vw,-10px)}50%{transform:translate(-30vw,-14px)}100%{transform:none}}@keyframes jp{45%{transform:translateY(-34px)}}@keyframes hp{40%{transform:translateY(-14px)}}
 #chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0;scrollbar-width:none;flex:none}#chips button{flex:none;min-height:44px;border-radius:99px;background:#1b3b34;padding:0 16px;font-size:15px}
 form{display:flex;gap:10px;align-items:center;flex:none}#q{flex:1;min-width:0;height:54px;border-radius:16px;border:2px solid #34594f;background:#16312a;padding:0 14px;font-size:17px}#q::placeholder{color:#9fbab2}
 #mic{width:68px;height:68px;border-radius:50%;background:#c8283c;flex:none;display:grid;place-items:center}#mic.on{animation:pl 1.1s infinite}@keyframes pl{0%{box-shadow:0 0 0 0 #c8283caa}100%{box-shadow:0 0 0 22px #c8283c00}}#mic svg{width:32px;height:32px}
@@ -27,7 +27,7 @@ form{display:flex;gap:10px;align-items:center;flex:none}#q{flex:1;min-width:0;he
 </style></head><body>
 <div id="app">
 <header><b>سلمان</b><span id="st" role="status"></span><button id="all" aria-pressed="false">كل البلاغات</button><button id="snd" aria-pressed="true">الصوت</button></header>
-<div id="stage"><div id="bub" aria-live="polite"><p id="me" hidden></p><p id="tx">لحظة، أجيب آخر المستجدات…</p><a id="op" target="_blank" rel="noopener" hidden></a></div><img id="man" src="p/wave.webp" alt="سلمان"></div>
+<div id="stage"><div id="bub" aria-live="polite"><p id="me" hidden></p><p id="tx">لحظة، أجيب آخر المستجدات…</p><a id="op" target="_blank" rel="noopener" hidden></a></div><img id="man" class="walkin" src="p/walk.webp?2" alt="سلمان"></div>
 <div id="chips"></div>
 <form id="f"><input id="q" autocomplete="off" enterkeyhint="send" placeholder="اكتب أو تكلّم…" aria-label="سؤالك لسلمان"><button type="button" id="mic" aria-label="تكلّم مع سلمان"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></form>
 </div>
@@ -50,7 +50,7 @@ function chime(){try{const A=chime.c??=new(self.AudioContext||webkitAudioContext
 
 function show(a,me){$('tx').textContent=a.text;$('bub').style.setProperty('--l',COL[a.level]||'#fff');$('bub').scrollTop=0;$('me').hidden=!me;$('me').textContent=me||'';
  const o=a.open,ok=o&&/^https:\/\//.test(o.url);$('op').hidden=!ok;if(ok){$('op').href=o.url;$('op').textContent='افتح '+o.name}
- const m=$('man');m.onerror=()=>{m.onerror=null;m.src='p/idle.webp'};m.src='p/'+String(a.pose||'idle').replace(/[^\w]/g,'')+'.webp';m.classList.remove('hop');void m.offsetWidth;m.classList.add('hop');setTimeout(()=>m.classList.remove('hop'),520);
+ const m=$('man');m.onerror=()=>{m.onerror=null;m.src='p/idle.webp'};m.src='p/'+String(a.pose||'idle').replace(/[^\w]/g,'')+'.webp?2';const k={run:'runin',victory:'jump'}[a.pose]||'hop';m.classList.remove('hop','runin','jump','walkin');void m.offsetWidth;m.classList.add(k);clearTimeout(show.h);show.h=setTimeout(()=>m.classList.remove(k),1250);
  if(document.documentElement.classList.contains('float')){$('bub').hidden=false;clearTimeout(show.t);show.t=setTimeout(()=>$('bub').hidden=true,28000)}}
 const out=()=>{LS.del('cfg');cfg=null;$('sm').textContent='هذا الرابط ما عاد يشتغل. اطلب رابطًا جديدًا والصقه هنا.';$('setup').hidden=false};
 async function ask(q){q=q.trim();if(!q||!cfg)return;const id=++busy;self.speechSynthesis?.cancel();
@@ -65,7 +65,7 @@ $('mic').onclick=()=>{chime.c?.resume?.();if(rec){rec.stop();return}if(!SR)retur
  let txt='',err='';rec=new SR();rec.lang='ar-SA';rec.interimResults=true;rec.maxAlternatives=1;
  rec.onresult=e=>{txt=[...e.results].map(r=>r[0].transcript).join('');$('q').value=txt};rec.onerror=e=>{err=e.error};
  rec.onend=()=>{rec=null;$('mic').classList.remove('on');$('q').value='';if(txt)return ask(txt);if(err==='not-allowed')return noMic('الميكروفون مقفل لهذي الصفحة. اسمح له من إعدادات المتصفح.');if(err&&err!=='no-speech'&&err!=='aborted')return noMic('ما قدرت أشغّل السماع هنا.');show({text:'ما سمعتك. اضغط الميكروفون وتكلّم.',pose:'think'})};
- try{rec.start();$('mic').classList.add('on');show({text:'أسمعك…',pose:'handheart'})}catch{rec=null;noMic('ما قدرت أشغّل السماع هنا.')}};
+ try{rec.start();$('mic').classList.add('on');show({text:'أسمعك…',pose:'listen'})}catch{rec=null;noMic('ما قدرت أشغّل السماع هنا.')}};
 $('f').onsubmit=e=>{e.preventDefault();const q=$('q').value;$('q').value='';$('q').blur();ask(q)};
 $('chips').append(...['ملخص','البلاغات المتأخرة','آخر البلاغات','كيف الجو؟','الشاشات تعمل؟','ملخص آخر وردية','كم بلاغ أمس؟','أكثر المواقع هذا الشهر','وش تقدر تسوي؟'].map(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>ask(t);return b}));
 const tog=()=>{$('snd').setAttribute('aria-pressed',voice);$('snd').textContent=voice?'صوت':'صامت';$('all').setAttribute('aria-pressed',all);$('all').textContent=all?'الكل':'المهم'};tog();
@@ -80,9 +80,9 @@ function feed(f){const s=LS.get('seen',null),n={late:{},ids:{},wx:{},scr:{},shif
  for(const[id,x]of Object.entries(f.sites||{})){const L=x.late,R=x.latest||[],W=x.wx?.ok?x.wx.alerts:null;
   n.ids[id]=[...new Set([...R.map(r=>r.id),...(s?.ids?.[id]||[])])].slice(0,200);n.late[id]=L?L.map(r=>r.id):s?.late?.[id]||[];n.wx[id]=W?W.map(a=>String(a.id)):s?.wx?.[id]||[];
   if(!s)continue;const nr=R.filter(r=>!s.ids?.[id]?.includes(r.id)&&!r.closed),hot=nr.filter(r=>/حرج|عاجل|طارئ|عالي/.test(r.pri));
-  if(hot.length)push({text:'🔴 '+(hot.length>1?hot.length+' بلاغات عاجلة':'بلاغ عاجل')+' في '+N[id]+'\n'+hot.slice(0,3).map(what).join('\n'),pose:'seat_stop',level:'red'});
+  if(hot.length)push({text:'🔴 '+(hot.length>1?hot.length+' بلاغات عاجلة':'بلاغ عاجل')+' في '+N[id]+'\n'+hot.slice(0,3).map(what).join('\n'),pose:'run',level:'red'});
   else if(all&&nr.length)push({text:'📥 '+(nr.length>1?nr.length+' بلاغات جديدة':'بلاغ جديد')+' في '+N[id]+'\n'+nr.slice(0,3).map(what).join('\n'),pose:'phone'});
-  const nl=(L||[]).filter(r=>s.late?.[id]&&!s.late[id].includes(r.id));if(nl.length)push({text:'⏰ '+(nl.length>1?nl.length+' بلاغات تجاوزت المهلة':'بلاغ تجاوز المهلة')+' في '+N[id]+'\n'+nl.slice(0,3).map(r=>'رقم '+r.no+': '+what(r)+'، من '+r.age).join('\n'),pose:'fingerup',level:'orange'});
+  const nl=(L||[]).filter(r=>s.late?.[id]&&!s.late[id].includes(r.id));if(nl.length)push({text:'⏰ '+(nl.length>1?nl.length+' بلاغات تجاوزت المهلة':'بلاغ تجاوز المهلة')+' في '+N[id]+'\n'+nl.slice(0,3).map(r=>'رقم '+r.no+': '+what(r)+'، من '+r.age).join('\n'),pose:'watch',level:'orange'});
   for(const a of W||[])if(s.wx?.[id]&&!s.wx[id].includes(String(a.id)))push({text:'⚠️ '+a.colorText+' على '+x.city+'\n'+a.hazard+(a.end?'\nحتى '+a.end:''),pose:{red:'seat_stop',orange:'fingerup'}[a.color]||'idea',level:a.color});
  }
  for(const x of f.screens||[]){n.scr[x.name]=x.ok;if(s?.scr?.[x.name]===true&&!x.ok)push({text:'❌ '+x.name+' متوقفة\n'+x.note,pose:'seat_stop',level:'red'});if(s?.scr?.[x.name]===false&&x.ok)push({text:'✅ '+x.name+' رجعت تعمل',pose:'heart',level:'ok'})}
@@ -94,7 +94,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg)poll(
 $('go').onclick=()=>{const c=parse($('lk').value);if(!c){$('sm').textContent='هذا مو رابط سلمان. انسخه كامل من أوله لآخره.';return}cfg=c;LS.set('cfg',c);location.hash=c.d+'.'+c.k;$('setup').hidden=true;$('lk').value='';poll()};
 addEventListener('hashchange',()=>{const c=parse(location.hash);if(c&&c.k!==cfg?.k){cfg=c;LS.set('cfg',c);LS.del('seen');$('setup').hidden=true;hi=false;poll()}});
 $('man').onclick=()=>ask('ملخص');
-if(cfg)poll();else $('setup').hidden=false;
+['wave','listen','desk','point','think'].forEach(n=>{new Image().src='p/'+n+'.webp?2'});if(cfg)setTimeout(poll,1400);else $('setup').hidden=false;
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 }
 </script></body></html>
