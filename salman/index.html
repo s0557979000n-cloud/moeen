@@ -31,7 +31,7 @@ form{display:flex;gap:10px;align-items:center;flex:none}#q{flex:1;min-width:0;he
 <div id="chips"></div>
 <form id="f"><input id="q" autocomplete="off" enterkeyhint="send" placeholder="اكتب أو تكلّم…" aria-label="سؤالك لسلمان"><button type="button" id="mic" aria-label="تكلّم مع سلمان"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="#fff"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></form>
 </div>
-<div id="setup" hidden><img src="p/seat_think.webp" alt=""><h1>أهلًا، أنا سلمان</h1><p id="sm">الصق رابطك الخاص عشان أعرفك. تلقاه في سجل التنفيذ بعد تشغيل setupSalman، أو يرسله لك صاحب النظام.</p><input id="lk" dir="ltr" aria-label="رابطك الخاص" autocomplete="off"><button id="go">دخول</button></div>
+<div id="setup" hidden><img src="p/seat_think.webp" alt=""><h1>يا هلا، أنا سلمان</h1><p id="sm">الصق رابطك الخاص عشان أعرفك. تلقاه في سجل التنفيذ بعد تشغيل setupSalman، أو يرسله لك صاحب النظام.</p><input id="lk" dir="ltr" aria-label="رابطك الخاص" autocomplete="off"><button id="go">دخول</button></div>
 <script>
 {
 const $=i=>document.getElementById(i),mem={};
@@ -45,14 +45,18 @@ const api=async p=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),450
 // الكلام
 let vs=[];const load=()=>{vs=(self.speechSynthesis?.getVoices()||[]).filter(v=>/^ar/i.test(v.lang))};load();if(self.speechSynthesis)speechSynthesis.onvoiceschanged=load;
 const clean=t=>t.replace(/[\p{Extended_Pictographic}\uFE0F•]/gu,' ').replace(/—/g,'، ').replace(/(\d+):(\d+) ص/g,'$1 و$2 دقيقة صباحًا').replace(/(\d+):(\d+) م/g,'$1 و$2 دقيقة مساءً').replace(/\n+/g,'. ');
-function speak(t){if(!voice||!self.speechSynthesis)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(clean(t).slice(0,600));u.lang='ar-SA';u.voice=vs.find(v=>/maged|majed|naayf|hamed|male/i.test(v.name)&&!/female/i.test(v.name))||vs.find(v=>/SA/i.test(v.lang))||vs[0]||null;u.rate=1;speechSynthesis.speak(u)}catch{}}
+// أصوات الروبوت القديمة ممنوعة: يا صوت طبيعي يا يسكت ويكتب
+const robo=v=>{const n=v.name+' '+v.voiceURI;return/naayf|hoda|compact|eloquence|espeak/i.test(n)||/maged|majed|ماجد/i.test(n)&&!/enhanced|premium|محس|مميز/i.test(n)};
+const pick=()=>{const g=vs.filter(v=>!robo(v)),sa=g.filter(v=>/SA/.test(v.lang));return sa.find(v=>/hamed/i.test(v.name))||sa.find(v=>/natural|online|enhanced|premium|محس/i.test(v.name+v.voiceURI))||sa[0]||g[0]||null};
+const NOV=()=>{const i=/iPhone|iPad/.test(navigator.userAgent),w=/Windows/.test(navigator.userAgent);return'هنا ما فيه إلا صوت الروبوت، وما أبغى أكلمك فيه، فبكتب لك.\n'+(w?'تبغى تسمعني بصوت سعودي طبيعي؟ افتح رابطي من متصفح إيدج.':i?'تبغى تسمعني؟ من إعدادات الآيفون: تسهيلات الاستخدام، المحتوى المنطوق، الأصوات، العربية، ونزّل الصوت المحسّن.':'تبغى تسمعني؟ نزّل صوت العربية من إعدادات الجوال، تحويل النص إلى كلام.')};
+function speak(t){if(!voice||!self.speechSynthesis||!pick())return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(clean(t).slice(0,600));u.lang='ar-SA';u.voice=pick();u.lang=u.voice.lang;u.rate=1;speechSynthesis.speak(u)}catch{}}
 function chime(){try{const A=chime.c??=new(self.AudioContext||webkitAudioContext)();[660,880].forEach((f,i)=>{const o=A.createOscillator(),g=A.createGain();o.frequency.value=f;g.gain.setValueAtTime(.18,A.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+i*.18+.35);o.connect(g).connect(A.destination);o.start(A.currentTime+i*.18);o.stop(A.currentTime+i*.18+.4)})}catch{}}
 
 function show(a,me){$('tx').textContent=a.text;$('bub').style.setProperty('--l',COL[a.level]||'#fff');$('bub').scrollTop=0;$('me').hidden=!me;$('me').textContent=me||'';
  const o=a.open,ok=o&&/^https:\/\//.test(o.url);$('op').hidden=!ok;if(ok){$('op').href=o.url;$('op').textContent='افتح '+o.name}
  const m=$('man');m.onerror=()=>{m.onerror=null;m.src='p/idle.webp'};m.src='p/'+String(a.pose||'idle').replace(/[^\w]/g,'')+'.webp?2';const k={run:'runin',victory:'jump'}[a.pose]||'hop';m.classList.remove('hop','runin','jump','walkin');void m.offsetWidth;m.classList.add(k);clearTimeout(show.h);show.h=setTimeout(()=>m.classList.remove(k),1250);
  if(document.documentElement.classList.contains('float')){$('bub').hidden=false;clearTimeout(show.t);show.t=setTimeout(()=>$('bub').hidden=true,28000)}}
-const out=()=>{LS.del('cfg');cfg=null;$('sm').textContent='هذا الرابط ما عاد يشتغل. اطلب رابطًا جديدًا والصقه هنا.';$('setup').hidden=false};
+const out=()=>{LS.del('cfg');cfg=null;$('sm').textContent='رابطك هذا ما عاد يشتغل. اطلب رابط جديد والصقه هنا.';$('setup').hidden=false};
 async function ask(q){q=q.trim();if(!q||!cfg)return;const id=++busy;self.speechSynthesis?.cancel();
  show({text:'لحظة، أشوف…',pose:'desk'},q);
  try{const a=await api({s:'ask',q});if(id!==busy)return;if(a.error)return a.error==='غير مصرح'?out():show({text:a.error+'. جرّب مرة ثانية بعد شوي.',pose:'seat_think',level:'orange'},q);show(a,q);speak(a.text);hold=Date.now()+45000}
@@ -67,9 +71,9 @@ $('mic').onclick=()=>{chime.c?.resume?.();if(rec){rec.stop();return}if(!SR)retur
  rec.onend=()=>{rec=null;$('mic').classList.remove('on');$('q').value='';if(txt)return ask(txt);if(err==='not-allowed')return noMic('الميكروفون مقفل لهذي الصفحة. اسمح له من إعدادات المتصفح.');if(err&&err!=='no-speech'&&err!=='aborted')return noMic('ما قدرت أشغّل السماع هنا.');show({text:'ما سمعتك. اضغط الميكروفون وتكلّم.',pose:'think'})};
  try{rec.start();$('mic').classList.add('on');show({text:'أسمعك…',pose:'listen'})}catch{rec=null;noMic('ما قدرت أشغّل السماع هنا.')}};
 $('f').onsubmit=e=>{e.preventDefault();const q=$('q').value;$('q').value='';$('q').blur();ask(q)};
-$('chips').append(...['ملخص','البلاغات المتأخرة','آخر البلاغات','كيف الجو؟','الشاشات تعمل؟','ملخص آخر وردية','كم بلاغ أمس؟','أكثر المواقع هذا الشهر','وش تقدر تسوي؟'].map(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>ask(t);return b}));
+$('chips').append(...['ملخص','البلاغات المتأخرة','آخر البلاغات','كيف الجو؟','الشاشات شغالة؟','ملخص آخر وردية','كم بلاغ أمس؟','أكثر المواقع هذا الشهر','وش تقدر تسوي؟'].map(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>ask(t);return b}));
 const tog=()=>{$('snd').setAttribute('aria-pressed',voice);$('snd').textContent=voice?'صوت':'صامت';$('all').setAttribute('aria-pressed',all);$('all').textContent=all?'الكل':'المهم'};tog();
-$('snd').onclick=()=>{voice=!voice;LS.set('voice',voice);tog();if(voice){speak('أبشر، بتكلم معك');if(!vs.length)setTimeout(()=>{if(!vs.length)show({text:'جوالك ما فيه صوت عربي. نزّل العربية من إعدادات «تحويل النص إلى كلام»، وبعدها أتكلم.',pose:'point'})},900)}else self.speechSynthesis?.cancel()};
+$('snd').onclick=()=>{voice=!voice;LS.set('voice',voice);tog();if(voice){speak('أبشر، الحين أكلمك');setTimeout(()=>{if(!pick())show({text:NOV(),pose:'point'})},900)}else self.speechSynthesis?.cancel()};
 $('all').onclick=()=>{all=!all;LS.set('all',all);tog();show({text:all?'أبشر، بنبهك على كل بلاغ جديد.':'تم، بنبهك على العاجل والمتأخر والإنذارات والشاشات بس.',pose:'thumbs'})};
 
 // المراقبة والصفحة مفتوحة
@@ -82,14 +86,14 @@ function feed(f){const s=LS.get('seen',null),n={late:{},ids:{},wx:{},scr:{},shif
   if(!s)continue;const nr=R.filter(r=>!s.ids?.[id]?.includes(r.id)&&!r.closed),hot=nr.filter(r=>/حرج|عاجل|طارئ|عالي/.test(r.pri));
   if(hot.length)push({text:'🔴 '+(hot.length>1?hot.length+' بلاغات عاجلة':'بلاغ عاجل')+' في '+N[id]+'\n'+hot.slice(0,3).map(what).join('\n'),pose:'run',level:'red'});
   else if(all&&nr.length)push({text:'📥 '+(nr.length>1?nr.length+' بلاغات جديدة':'بلاغ جديد')+' في '+N[id]+'\n'+nr.slice(0,3).map(what).join('\n'),pose:'phone'});
-  const nl=(L||[]).filter(r=>s.late?.[id]&&!s.late[id].includes(r.id));if(nl.length)push({text:'⏰ '+(nl.length>1?nl.length+' بلاغات تجاوزت المهلة':'بلاغ تجاوز المهلة')+' في '+N[id]+'\n'+nl.slice(0,3).map(r=>'رقم '+r.no+': '+what(r)+'، من '+r.age).join('\n'),pose:'watch',level:'orange'});
-  for(const a of W||[])if(s.wx?.[id]&&!s.wx[id].includes(String(a.id)))push({text:'⚠️ '+a.colorText+' على '+x.city+'\n'+a.hazard+(a.end?'\nحتى '+a.end:''),pose:{red:'seat_stop',orange:'fingerup'}[a.color]||'idea',level:a.color});
+  const nl=(L||[]).filter(r=>s.late?.[id]&&!s.late[id].includes(r.id));if(nl.length)push({text:'⏰ '+(nl.length>1?nl.length+' بلاغات تأخرت عن وقتها':'بلاغ تأخر عن وقته')+' في '+N[id]+'\n'+nl.slice(0,3).map(r=>'رقم '+r.no+': '+what(r)+'، صار له '+r.age).join('\n'),pose:'watch',level:'orange'});
+  for(const a of W||[])if(s.wx?.[id]&&!s.wx[id].includes(String(a.id)))push({text:'⚠️ '+a.colorText+' على '+x.city+'\n'+a.hazard+(a.end?'\nلين '+a.end:''),pose:{red:'seat_stop',orange:'fingerup'}[a.color]||'idea',level:a.color});
  }
- for(const x of f.screens||[]){n.scr[x.name]=x.ok;if(s?.scr?.[x.name]===true&&!x.ok)push({text:'❌ '+x.name+' متوقفة\n'+x.note,pose:'seat_stop',level:'red'});if(s?.scr?.[x.name]===false&&x.ok)push({text:'✅ '+x.name+' رجعت تعمل',pose:'heart',level:'ok'})}
+ for(const x of f.screens||[]){n.scr[x.name]=x.ok;if(s?.scr?.[x.name]===true&&!x.ok)push({text:'❌ '+x.name+' وقفت\n'+x.note,pose:'seat_stop',level:'red'});if(s?.scr?.[x.name]===false&&x.ok)push({text:'✅ '+x.name+' رجعت تشتغل',pose:'heart',level:'ok'})}
  if(s?.shift&&f.shift&&s.shift!==f.shift.key)push({text:f.shift.text,pose:'present'});
  LS.set('seen',n);
- if(!hi){hi=true;const h=new Date().getHours();if(!busy&&!Q.length)show({text:(h<12?'صباح الخير':'مساء الخير')+' 👋\n'+Object.entries(f.sites||{}).map(([id,x])=>(id==='makkah'?'🕋 مكة: ':'🕌 المدينة: ')+(x.today??'–')+' بلاغ اليوم، غير مغلق '+(x.open??'–')+(x.late?.length?'، متأخر '+x.late.length:'')).join('\n')+'\nاضغط الميكروفون واسألني.',pose:'wave'})}}
-async function poll(){clearTimeout(timer);if(!cfg)return;try{const f=await api({s:'feed'});if(f.error==='غير مصرح')return out();if(f.error)throw 0;feed(f);$('st').textContent='محدّث '+(f.time||'')}catch{$('st').textContent='بدون اتصال';if(!hi&&!busy)show({text:'ما قدرت أوصل للسجلات. بحاول مرة ثانية تلقائيًا.',pose:'seat_think',level:'orange'})}timer=setTimeout(poll,60000)}
+ if(!hi){hi=true;const h=new Date().getHours();if(!busy&&!Q.length)show({text:(h<12?'صباح الخير':'مساء الخير')+'، يا هلا فيك 👋\n'+Object.entries(f.sites||{}).map(([id,x])=>(id==='makkah'?'🕋 مكة: ':'🕌 المدينة: ')+(x.today===0?'ما جانا اليوم ولا بلاغ':'جانا اليوم '+(x.today??'–')+'، وباقي منها '+(x.open??'–'))+(x.late?.length?'، والمتأخر '+x.late.length:'')).join('\n')+'\nاضغط الميكروفون واسألني اللي تبغاه.',pose:'wave'})}}
+async function poll(){clearTimeout(timer);if(!cfg)return;try{const f=await api({s:'feed'});if(f.error==='غير مصرح')return out();if(f.error)throw 0;feed(f);$('st').textContent='محدّث '+(f.time||'')}catch{$('st').textContent='بدون اتصال';if(!hi&&!busy)show({text:'ما قدرت أوصل للسجلات. بحاول مرة ثانية من نفسي.',pose:'seat_think',level:'orange'})}timer=setTimeout(poll,60000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cfg)poll()});
 $('go').onclick=()=>{const c=parse($('lk').value);if(!c){$('sm').textContent='هذا مو رابط سلمان. انسخه كامل من أوله لآخره.';return}cfg=c;LS.set('cfg',c);location.hash=c.d+'.'+c.k;$('setup').hidden=true;$('lk').value='';poll()};
 addEventListener('hashchange',()=>{const c=parse(location.hash);if(c&&c.k!==cfg?.k){cfg=c;LS.set('cfg',c);LS.del('seen');$('setup').hidden=true;hi=false;poll()}});
